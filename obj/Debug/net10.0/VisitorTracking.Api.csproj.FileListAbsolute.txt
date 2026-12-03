@@ -130,3 +130,16 @@
 /home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/obj/Debug/net10.0/VisitorTracking.Api.pdb
 /home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/obj/Debug/net10.0/VisitorTracking.Api.genruntimeconfig.cache
 /home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/obj/Debug/net10.0/ref/VisitorTracking.Api.dll
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/bin/Debug/net10.0/BCrypt-Net-Next.dll
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/bin/Debug/net10.0/Microsoft.Bcl.Cryptography.dll
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/bin/Debug/net10.0/Microsoft.IdentityModel.Abstractions.dll
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/bin/Debug/net10.0/Microsoft.IdentityModel.JsonWebTokens.dll
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/bin/Debug/net10.0/Microsoft.IdentityModel.Logging.dll
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/bin/Debug/net10.0/Microsoft.IdentityModel.Tokens.dll
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/bin/Debug/net10.0/System.IdentityModel.Tokens.Jwt.dll
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/obj/Debug/net10.0/VisitorTracking.Api.sourcelink.json
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/bin/Debug/net10.0/Microsoft.AspNetCore.Authentication.JwtBearer.dll
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/bin/Debug/net10.0/Microsoft.IdentityModel.Protocols.dll
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/bin/Debug/net10.0/Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/bin/Debug/net10.0/VisitorTracking.Api.staticwebassets.runtime.json
+/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/obj/Debug/net10.0/compressed/btj7tatoj4-{0}-cftpgd1hh9-cftpgd1hh9.gz

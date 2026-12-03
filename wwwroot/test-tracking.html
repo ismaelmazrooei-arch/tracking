@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>تست رهگیری زنده</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+</head>
+<body>
+    <h2>موقعیت‌های دریافتی:</h2>
+    <ul id="locations"></ul>
+
+    <button id="sendBtn" style="padding: 10px; font-size: 16px;">ارسال موقعیت تست (تهران)</button>
+
+    <script>
+        // ۱. ساخت اتصال
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("http://localhost:5026/hubs/tracking")
+            .withAutomaticReconnect()
+            .build();
+
+        // ۲. گوش دادن به پیام‌های دریافتی
+        connection.on("ReceiveLocation", function (userId, lat, lng) {
+            const li = document.createElement("li");
+            li.textContent = `کاربر ${userId} در مختصات ${lat}, ${lng}`;
+            document.getElementById("locations").appendChild(li);
+        });
+
+        // ۳. شروع اتصال
+        connection.start().then(() => {
+            console.log("Connected successfully!");
+            
+            // ۴. دکمه ارسال موقعیت
+            document.getElementById("sendBtn").addEventListener("click", () => {
+                // ارسال مختصات تهران
+                connection.invoke("SendLocation", 35.6892, 51.3890)
+                    .catch(err => console.error(err.toString()));
+            });
+        }).catch(err => console.error("Connection Error: ", err));
+    </script>
+</body>
+</html>

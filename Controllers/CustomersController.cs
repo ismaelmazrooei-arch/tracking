@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using VisitorTracking.Api.Models;
 using VisitorTracking.Api.Services;
 
 namespace VisitorTracking.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Supervisor")]
 [Route("api/[controller]")]
 public class CustomersController : ControllerBase
 {

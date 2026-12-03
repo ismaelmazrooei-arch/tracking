@@ -15,6 +15,8 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<User>().HasIndex(u => u.Username).IsUnique();
+
         // فعال‌سازی پشتیبانی از قابلیت‌های جغرافیایی PostGIS
         modelBuilder.HasPostgresExtension("postgis");
         
