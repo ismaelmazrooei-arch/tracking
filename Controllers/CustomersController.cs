@@ -6,7 +6,6 @@ using VisitorTracking.Api.Services;
 namespace VisitorTracking.Api.Controllers;
 
 [ApiController]
-[Authorize(Roles = "Admin,Supervisor")]
 [Route("api/[controller]")]
 public class CustomersController : ControllerBase
 {
@@ -19,6 +18,7 @@ public class CustomersController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = Permissions.CustomersView)]
     public async Task<ActionResult<IEnumerable<Customer>>> GetCustomers()
     {
         var customers = await _customerService.GetCustomersAsync();
@@ -26,9 +26,10 @@ public class CustomersController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<Customer>> CreateCustomer([FromBody] Customer customer)
+    [Authorize(Policy = Permissions.CustomersCreate)]
+    public async Task<ActionResult<Customer>> CreateCustomer([FromBody] Customer customer, CancellationToken ct)
     {
-        var createdCustomer = await _customerService.CreateCustomerAsync(customer);
-        return Ok(createdCustomer);
+        var createdCustomer = await _customerService.CreateCustomerAsync(customer, ct);
+        return createdCustomer is null ? Forbid() : Ok(createdCustomer);
     }
 }

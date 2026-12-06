@@ -1,41 +1,165 @@
 <!DOCTYPE html>
-<html>
+<html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>تست رهگیری زنده</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
 </head>
 <body>
-    <h2>موقعیت‌های دریافتی:</h2>
+    <h1>تست رهگیری زنده</h1>
+    <form id="loginForm">
+        <label>نام کاربری <input name="username" autocomplete="username" required></label>
+        <label>رمز عبور <input name="password" type="password" autocomplete="current-password" required></label>
+        <button id="loginBtn">ورود و اتصال</button>
+    </form>
+
+    <button id="startBtn" type="button" hidden disabled>شروع شیفت</button>
+    <button id="endBtn" type="button" hidden disabled>پایان شیفت</button>
+    <button id="sendBtn" type="button" hidden disabled>ارسال موقعیت تست (تهران)</button>
+    <button id="refreshBtn" type="button" hidden disabled>دریافت آخرین موقعیت‌ها</button>
+    <button id="disconnectBtn" type="button" hidden>قطع اتصال</button>
+    <p id="status" role="status"></p>
     <ul id="locations"></ul>
 
-    <button id="sendBtn" style="padding: 10px; font-size: 16px;">ارسال موقعیت تست (تهران)</button>
-
     <script>
-        // ۱. ساخت اتصال
-        const connection = new signalR.HubConnectionBuilder()
-            .withUrl("http://localhost:5026/hubs/tracking")
-            .withAutomaticReconnect()
-            .build();
+        const loginForm = document.getElementById('loginForm');
+        const loginBtn = document.getElementById('loginBtn');
+        const sendBtn = document.getElementById('sendBtn');
+        const startBtn = document.getElementById('startBtn');
+        const endBtn = document.getElementById('endBtn');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        const status = document.getElementById('status');
+        const locations = document.getElementById('locations');
+        let connection;
+        let sessionToken;
 
-        // ۲. گوش دادن به پیام‌های دریافتی
-        connection.on("ReceiveLocation", function (userId, lat, lng) {
-            const li = document.createElement("li");
-            li.textContent = `کاربر ${userId} در مختصات ${lat}, ${lng}`;
-            document.getElementById("locations").appendChild(li);
+        function setActionsEnabled(enabled) {
+            sendBtn.disabled = !enabled;
+            startBtn.disabled = !enabled;
+            endBtn.disabled = !enabled;
+            refreshBtn.disabled = !enabled;
+        }
+
+        function resetConnection() {
+            connection = undefined;
+            sessionToken = undefined;
+            loginBtn.disabled = false;
+            sendBtn.hidden = true;
+            startBtn.hidden = true;
+            endBtn.hidden = true;
+            refreshBtn.hidden = true;
+            disconnectBtn.hidden = true;
+            setActionsEnabled(false);
+            locations.replaceChildren();
+        }
+
+        loginForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (loginBtn.disabled) return;
+            loginBtn.disabled = true;
+            status.textContent = 'در حال ورود و اتصال…';
+
+            const credentials = Object.fromEntries(new FormData(loginForm));
+            loginForm.elements.password.value = '';
+            try {
+                if (!window.signalR) {
+                    status.textContent = 'کتابخانهٔ SignalR بارگیری نشد.';
+                    return;
+                }
+
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(credentials),
+                });
+                if (!response.ok) {
+                    status.textContent = response.status === 401
+                        ? 'نام کاربری یا رمز عبور پذیرفته نشد.'
+                        : 'ورود انجام نشد.';
+                    return;
+                }
+
+                const { token } = await response.json();
+                sessionToken = token;
+                const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+                const role = payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ?? payload.role;
+                connection = new signalR.HubConnectionBuilder()
+                    .withUrl('/hubs/tracking', { accessTokenFactory: () => token })
+                    .withAutomaticReconnect()
+                    .build();
+
+                connection.onreconnecting(() => {
+                    setActionsEnabled(false);
+                    status.textContent = 'در حال اتصال مجدد…';
+                });
+                connection.onreconnected(() => {
+                    setActionsEnabled(true);
+                    status.textContent = 'اتصال دوباره برقرار شد.';
+                });
+                connection.onclose(() => {
+                    resetConnection();
+                    status.textContent = 'اتصال قطع شد.';
+                });
+
+                await connection.start();
+                sendBtn.hidden = role !== 'Visitor';
+                startBtn.hidden = sendBtn.hidden;
+                endBtn.hidden = sendBtn.hidden;
+                refreshBtn.hidden = !['Admin', 'Supervisor', 'SalesManager', 'Visitor'].includes(role);
+                disconnectBtn.hidden = false;
+                setActionsEnabled(true);
+                status.textContent = 'اتصال برقرار شد.';
+            } catch {
+                resetConnection();
+                status.textContent = 'اتصال به سامانهٔ رهگیری برقرار نشد.';
+            } finally {
+                loginBtn.disabled = Boolean(connection);
+            }
         });
 
-        // ۳. شروع اتصال
-        connection.start().then(() => {
-            console.log("Connected successfully!");
-            
-            // ۴. دکمه ارسال موقعیت
-            document.getElementById("sendBtn").addEventListener("click", () => {
-                // ارسال مختصات تهران
-                connection.invoke("SendLocation", 35.6892, 51.3890)
-                    .catch(err => console.error(err.toString()));
-            });
-        }).catch(err => console.error("Connection Error: ", err));
+        async function changeShift(action) {
+            try {
+                const response = await fetch('/api/v1/shifts/' + action, {
+                    method: 'POST',
+                    headers: { Authorization: 'Bearer ' + sessionToken },
+                });
+                status.textContent = response.ok ? 'وضعیت شیفت ثبت شد.' : 'تغییر وضعیت شیفت ناموفق بود.';
+            } catch {
+                status.textContent = 'اتصال به سرور برقرار نشد.';
+            }
+        }
+
+        startBtn.addEventListener('click', () => changeShift('start'));
+        endBtn.addEventListener('click', () => changeShift('end'));
+
+        sendBtn.addEventListener('click', async () => {
+            try {
+                await connection.invoke('SendLocation', 35.6892, 51.3890);
+                status.textContent = 'موقعیت تست ارسال شد.';
+            } catch {
+                status.textContent = 'ارسال موقعیت ناموفق بود.';
+            }
+        });
+
+        refreshBtn.addEventListener('click', async () => {
+            try {
+                const trackedLocations = await connection.invoke('GetTrackedLocations');
+                locations.replaceChildren(...trackedLocations.map((location) => {
+                    const item = document.createElement('li');
+                    item.textContent = `${location.visitorId} · ${location.latitude}, ${location.longitude} · ${location.recordedAt}`;
+                    return item;
+                }));
+                status.textContent = trackedLocations.length ? 'آخرین موقعیت‌ها دریافت شدند.' : 'موقعیتی برای نمایش وجود ندارد.';
+            } catch {
+                status.textContent = 'دریافت موقعیت‌ها ناموفق بود.';
+            }
+        });
+
+        disconnectBtn.addEventListener('click', async () => {
+            await connection.stop();
+        });
     </script>
 </body>
 </html>

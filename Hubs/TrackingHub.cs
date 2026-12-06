@@ -1,29 +1,37 @@
-using StackExchange.Redis;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.Authorization;
-using System.Security.Claims;
+using Microsoft.AspNetCore.SignalR;
+using VisitorTracking.Api.DTOs;
+using VisitorTracking.Api.Repositories;
+using VisitorTracking.Api.Services;
 
 namespace VisitorTracking.Api.Hubs;
 
-[Authorize(Roles = "Admin,Supervisor")]
-public class TrackingHub : Hub
+[Authorize]
+public sealed class TrackingHub(TrackingService tracking) : Hub
 {
-    private readonly IConnectionMultiplexer _redis;
-
-    public TrackingHub(IConnectionMultiplexer redis)
-    {
-        _redis = redis;
-    }
-
+    [Authorize(Policy = Permissions.TrackingSubmit)]
     public async Task SendLocation(double latitude, double longitude)
     {
-        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(userId, out var visitorId))
-            throw new HubException("Authenticated user identifier is missing.");
-        var db = _redis.GetDatabase();
-        
-        // ذخیره موقعیت در Valkey با کلید userId
-        var locationData = $"{latitude},{longitude},{DateTime.UtcNow}";
-        await db.StringSetAsync($"visitor:{visitorId}:location", locationData, TimeSpan.FromHours(8));
+        var result = await tracking.SubmitLegacyAsync(FieldScope.FromPrincipal(Context.User), latitude, longitude,
+            Context.ConnectionAborted);
+        EnsureAccepted(result);
+    }
+
+    [Authorize(Policy = Permissions.TrackingSubmit)]
+    public async Task<TrackingResult> ReportLocation(LocationInput location)
+    {
+        var result = await tracking.SubmitAsync(FieldScope.FromPrincipal(Context.User), location, Context.ConnectionAborted);
+        EnsureAccepted(result);
+        return result;
+    }
+
+    [Authorize(Policy = Permissions.TrackingView)]
+    public Task<IReadOnlyList<TrackedLocation>> GetTrackedLocations() =>
+        tracking.SnapshotAsync(FieldScope.FromPrincipal(Context.User), Context.ConnectionAborted);
+
+    private static void EnsureAccepted(TrackingResult result)
+    {
+        if (result.Status is not (TrackingStatus.Success or TrackingStatus.Duplicate))
+            throw new HubException(result.Message ?? "Location submission was rejected.");
     }
 }

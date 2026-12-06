@@ -1,8 +1,5 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 using VisitorTracking.Api.Data;
 using VisitorTracking.Api.DTOs;
 using VisitorTracking.Api.Models;
@@ -12,19 +9,20 @@ namespace VisitorTracking.Api.Services;
 public class AuthService : IAuthService
 {
     private readonly AppDbContext _context;
-    private readonly IConfiguration _configuration;
+    private readonly SessionService _sessions;
 
-    public AuthService(AppDbContext context, IConfiguration configuration)
+    public AuthService(AppDbContext context, SessionService sessions)
     {
         _context = context;
-        _configuration = configuration;
+        _sessions = sessions;
     }
 
     public async Task<User?> RegisterAsync(RegisterDto request) => await CreateUserAsync(request, "Visitor");
 
-    public async Task<User?> RegisterStaffAsync(StaffRegisterDto request) => await CreateUserAsync(request, request.Role);
+    public Task<User?> RegisterStaffAsync(StaffRegisterDto request, Guid? actor = null) =>
+        CreateUserAsync(request, request.Role, actor);
 
-    private async Task<User?> CreateUserAsync(RegisterDto request, string role)
+    private async Task<User?> CreateUserAsync(RegisterDto request, string role, Guid? actor = null)
     {
         // بررسی تکراری نبودن نام کاربری
         if (await _context.Users.AnyAsync(u => u.Username == request.Username))
@@ -40,45 +38,73 @@ public class AuthService : IAuthService
         };
 
         _context.Users.Add(user);
-        await _context.SaveChangesAsync();
+        _context.SecurityAudits.Add(new SecurityAudit { ActorId = actor, TargetId = user.Id, Action = "account.created", Detail = role });
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception) when
+            (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return null;
+        }
         return user;
     }
 
-    public async Task<string?> LoginAsync(LoginDto request)
-    {
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == request.Username);
-        
-        // بررسی وجود کاربر و صحت پسورد
-        if (user == null || !user.IsActive || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
-            return null;
+    public Task<string?> LoginAsync(LoginDto request) => LoginLegacyAsync(request);
 
-        return CreateToken(user);
+    private async Task<string?> LoginLegacyAsync(LoginDto request)
+    {
+        var result = await AuthenticateAsync(request, false, CancellationToken.None);
+        return result?.Token;
     }
 
-    private string CreateToken(User user)
+    public Task<SessionTokens?> LoginSessionAsync(LoginDto request, CancellationToken cancellationToken) =>
+        AuthenticateAsync(request, true, cancellationToken);
+
+    private async Task<SessionTokens?> AuthenticateAsync(LoginDto request, bool createSession, CancellationToken cancellationToken)
     {
-        var claims = new List<Claim>
+        while (true)
         {
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Name, user.Username),
-            new Claim(ClaimTypes.Role, user.Role)
-        };
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == request.Username, cancellationToken);
+            var now = DateTime.UtcNow;
+            var correctPassword = BCrypt.Net.BCrypt.Verify(request.Password, user?.PasswordHash ?? UnknownUserHash);
+            if (user is null || !user.IsActive || user.LockedUntil > now)
+                return null;
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
-        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature);
+            if (user.LockedUntil.HasValue)
+                user.FailedLogins = 0;
+            user.LockedUntil = null;
+            user.Revision = Guid.NewGuid();
 
-        var tokenDescriptor = new SecurityTokenDescriptor
-        {
-            Subject = new ClaimsIdentity(claims),
-            Expires = DateTime.UtcNow.AddDays(1), // اعتبار توکن: ۱ روز
-            SigningCredentials = creds,
-            Issuer = _configuration["Jwt:Issuer"],
-            Audience = _configuration["Jwt:Audience"]
-        };
+            SessionTokens? result = null;
+            if (correctPassword)
+            {
+                user.FailedLogins = 0;
+                result = createSession ? _sessions.Start(user, now) : _sessions.CreateLegacyToken(user, now);
+            }
+            else if (++user.FailedLogins >= 5)
+            {
+                user.LockedUntil = now.AddMinutes(15);
+            }
 
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var token = tokenHandler.CreateToken(tokenDescriptor);
-        
-        return tokenHandler.WriteToken(token);
+            _context.SecurityAudits.Add(new SecurityAudit
+            {
+                ActorId = correctPassword ? user.Id : null,
+                TargetId = user.Id,
+                Action = correctPassword ? "login.succeeded" : user.LockedUntil.HasValue ? "account.locked" : "login.failed"
+            });
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+                return result;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                _context.ChangeTracker.Clear();
+            }
+        }
     }
+
+    private static readonly string UnknownUserHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString());
 }

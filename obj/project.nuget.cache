@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "1hzGms0pSe4=",
+  "dgSpecHash": "bfnuptZh/+w=",
   "success": true,
   "projectFilePath": "/home/oem/projects/visitorgtracking/backend/VisitorTracking.Api/VisitorTracking.Api.csproj",
   "expectedPackageFiles": [
@@ -39,6 +39,15 @@
     "/home/oem/.nuget/packages/npgsql.entityframeworkcore.postgresql.nettopologysuite/10.0.3/npgsql.entityframeworkcore.postgresql.nettopologysuite.10.0.3.nupkg.sha512",
     "/home/oem/.nuget/packages/npgsql.nettopologysuite/10.0.3/npgsql.nettopologysuite.10.0.3.nupkg.sha512",
     "/home/oem/.nuget/packages/respite/3.4.35/respite.3.4.35.nupkg.sha512",
+    "/home/oem/.nuget/packages/serilog/4.3.0/serilog.4.3.0.nupkg.sha512",
+    "/home/oem/.nuget/packages/serilog.aspnetcore/10.0.0/serilog.aspnetcore.10.0.0.nupkg.sha512",
+    "/home/oem/.nuget/packages/serilog.extensions.hosting/10.0.0/serilog.extensions.hosting.10.0.0.nupkg.sha512",
+    "/home/oem/.nuget/packages/serilog.extensions.logging/10.0.0/serilog.extensions.logging.10.0.0.nupkg.sha512",
+    "/home/oem/.nuget/packages/serilog.formatting.compact/3.0.0/serilog.formatting.compact.3.0.0.nupkg.sha512",
+    "/home/oem/.nuget/packages/serilog.settings.configuration/10.0.0/serilog.settings.configuration.10.0.0.nupkg.sha512",
+    "/home/oem/.nuget/packages/serilog.sinks.console/6.1.1/serilog.sinks.console.6.1.1.nupkg.sha512",
+    "/home/oem/.nuget/packages/serilog.sinks.debug/3.0.0/serilog.sinks.debug.3.0.0.nupkg.sha512",
+    "/home/oem/.nuget/packages/serilog.sinks.file/7.0.0/serilog.sinks.file.7.0.0.nupkg.sha512",
     "/home/oem/.nuget/packages/stackexchange.redis/3.4.35/stackexchange.redis.3.4.35.nupkg.sha512",
     "/home/oem/.nuget/packages/swashbuckle.aspnetcore/11.0.1/swashbuckle.aspnetcore.11.0.1.nupkg.sha512",
     "/home/oem/.nuget/packages/swashbuckle.aspnetcore.swagger/11.0.1/swashbuckle.aspnetcore.swagger.11.0.1.nupkg.sha512",

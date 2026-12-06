@@ -23,4 +23,10 @@ public class User
     public string Role { get; set; } = "Visitor"; // Admin, Supervisor, Visitor
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public int FailedLogins { get; set; }
+    public DateTime? LockedUntil { get; set; }
+    public Guid Revision { get; set; }
+    public Guid? SecurityStamp { get; set; }
+    public Guid? TeamId { get; set; }
+    public Team? Team { get; set; }
 }

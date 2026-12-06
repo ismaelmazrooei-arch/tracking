@@ -10,10 +10,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute("1cfe9c35-5156-4b25-bf7e-fb0cd4651507")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("VisitorTracking.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ebb62029ef38a26fe7046bbeabffc4ccb9e567a3")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fc304c3beaa7e7c0cf63c91905e18a15fb02b373")]
 [assembly: System.Reflection.AssemblyProductAttribute("VisitorTracking.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("VisitorTracking.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

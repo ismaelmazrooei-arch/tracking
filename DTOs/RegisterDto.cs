@@ -17,6 +17,6 @@ public class RegisterDto
 public class StaffRegisterDto : RegisterDto
 {
     [Required]
-    [RegularExpression("^(Admin|Supervisor)$")]
+    [RegularExpression("^(Admin|SalesManager|Supervisor|Visitor|Viewer)$")]
     public string Role { get; set; } = string.Empty;
 }
